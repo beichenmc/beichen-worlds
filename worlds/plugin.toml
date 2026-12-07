@@ -1,0 +1,71 @@
+# beichen-worlds — Independent Rust/WASM multi-world and portal manager for BeichenMC.
+commands = ["mv", "worlds", "mvp"]
+
+command-permission-op = 2
+
+[command-permissions]
+"mv" = [
+    "multiverse.*",
+    "worlds.*",
+    "multiverse.core.list.worlds",
+    "multiverse.core.info",
+    "multiverse.teleport.self.*",
+    "multiverse.core.create",
+    "multiverse.core.import",
+    "multiverse.core.unload",
+    "multiverse.core.spawn.set",
+    "multiverse.core.spawn.self",
+    "multiverse.core.modify",
+    "multiverse.core.gamerule",
+    "multiverse.core.reload",
+]
+"worlds" = [
+    "multiverse.*",
+    "worlds.*",
+    "multiverse.core.list.worlds",
+    "multiverse.core.info",
+    "multiverse.teleport.self.*",
+    "multiverse.core.create",
+    "multiverse.core.import",
+    "multiverse.core.unload",
+    "multiverse.core.spawn.set",
+    "multiverse.core.spawn.self",
+    "multiverse.core.modify",
+    "multiverse.core.gamerule",
+    "multiverse.core.reload",
+]
+"mvp" = [
+    "multiverse.*",
+    "worlds.*",
+    "multiverse.portal.create",
+    "multiverse.portal.remove",
+    "multiverse.portal.list",
+    "multiverse.portal.info",
+    "multiverse.portal.modify",
+]
+
+[permissions]
+"multiverse.*" = "op"
+"worlds.*" = "op"
+"worlds.gamemode.bypass" = "op"
+"multiverse.core.list.worlds" = "true"
+"multiverse.core.info" = "true"
+"multiverse.teleport.self.*" = "op"
+"multiverse.teleport.other.*" = "op"
+"multiverse.core.create" = "op"
+"multiverse.core.import" = "op"
+"multiverse.core.unload" = "op"
+"multiverse.core.spawn.set" = "op"
+"multiverse.core.spawn.self" = "true"
+"multiverse.core.modify" = "op"
+"multiverse.core.gamerule" = "op"
+"multiverse.core.reload" = "op"
+"multiverse.portal.create" = "op"
+"multiverse.portal.remove" = "op"
+"multiverse.portal.list" = "true"
+"multiverse.portal.info" = "true"
+"multiverse.portal.modify" = "op"
+
+[limits]
+memory_mib = 64
+call_budget_ms = 25

@@ -1,0 +1,11 @@
+[package]
+name = "worlds-core"
+description = "Pure-Rust multi-world configuration, chunk-indexed portals, and YAML persistence for beichen-worlds."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_yaml.workspace = true
