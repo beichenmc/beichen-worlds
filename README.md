@@ -2,7 +2,7 @@
 
 Independent Rust/WASM multi-world and portal management plugin for BeichenMC with Multiverse-compatible `/mv` (`/worlds`) and `/mvp` commands.
 
-Target runtime: **BeichenMC `v0.2.0-mc26.3`** (`beichenmc:plugin@0.14.0` WIT / `wasm32-wasip2`).
+Target runtime: **BeichenMC `v0.3.0-mc26.4`** (`beichenmc:plugin@0.14.0` WIT / `wasm32-wasip2`).
 
 ## Features
 
