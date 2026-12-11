@@ -15,7 +15,7 @@ use beichen_plugin_bindings::bindings::beichenmc::plugin::types::{
     BlockPos, ChatTarget, Difficulty, GameMode, Location, Priority, Vec3, WorldInfo,
 };
 use beichen_plugin_bindings::bindings::beichenmc::plugin::{
-    clock, inventory, log, player, server, storage, world,
+    clock, inventory, log, player, scheduler, server, storage, world,
 };
 use beichen_plugin_fmt::minimessage_to_json;
 use parking_lot::Mutex;
@@ -32,6 +32,9 @@ use worlds_core::storage::{
 const WORLDS_FILE: &str = "worlds.yml";
 const PORTALS_FILE: &str = "portals.yml";
 const WAND_PDC_KEY: &str = "beichen_worlds_portal_wand";
+/// Delay before enforcing world gamemode on join when `worlds.gamemode.bypass` is not yet
+/// present, avoiding overwriting staff gamemodes while async permissions load.
+const JOIN_GAMEMODE_RETRY_TICKS: u32 = 10;
 
 #[derive(Default, Clone)]
 struct PortalSelection {
@@ -47,6 +50,8 @@ struct Runtime {
     last_block: HashMap<String, (String, BlockPos3)>,
     portal_cooldowns: HashMap<String, i64>,
     player_worlds: HashMap<String, String>,
+    /// One-shot deferred gamemode enforcement tasks (`task_id -> (player_uuid, world_id)`).
+    pending_gamemode_checks: HashMap<u32, (String, String)>,
     dirty_worlds: bool,
     dirty_portals: bool,
 }
@@ -60,6 +65,7 @@ impl Runtime {
             last_block: HashMap::new(),
             portal_cooldowns: HashMap::new(),
             player_worlds: HashMap::new(),
+            pending_gamemode_checks: HashMap::new(),
             dirty_worlds: false,
             dirty_portals: false,
         }
@@ -376,6 +382,10 @@ impl Guest for WorldsPlugin {
     fn on_disable() {
         let mut guard = RUNTIME.lock();
         if let Some(rt) = guard.as_mut() {
+            for task_id in rt.pending_gamemode_checks.keys().copied().collect::<Vec<_>>() {
+                scheduler::cancel_task(task_id);
+            }
+            rt.pending_gamemode_checks.clear();
             if rt.dirty_worlds {
                 rt.save_worlds();
             }
@@ -396,7 +406,13 @@ impl Guest for WorldsPlugin {
             Event::PlayerJoin(ev) => {
                 if let Some(w) = player::world_of(&ev.player) {
                     rt.player_worlds.insert(ev.player.clone(), w.clone());
-                    enforce_gamemode(rt, &ev.player, &w);
+                    if rt.worlds.get(&w).and_then(|c| c.gamemode).is_some()
+                        && !player::has_permission(&ev.player, "worlds.gamemode.bypass")
+                    {
+                        let task_id = scheduler::run_task_later(JOIN_GAMEMODE_RETRY_TICKS);
+                        rt.pending_gamemode_checks
+                            .insert(task_id, (ev.player.clone(), w));
+                    }
                 }
             }
             Event::PlayerQuit(ev) => {
@@ -404,6 +420,8 @@ impl Guest for WorldsPlugin {
                 rt.last_block.remove(&ev.player);
                 rt.portal_cooldowns.remove(&ev.player);
                 rt.selections.remove(&ev.player);
+                rt.pending_gamemode_checks
+                    .retain(|_, (uid, _)| uid != &ev.player);
             }
             Event::DimensionChange(ev) => {
                 rt.player_worlds.insert(ev.player.clone(), ev.to.clone());
@@ -684,7 +702,18 @@ impl Guest for WorldsPlugin {
         Vec::new()
     }
 
-    fn on_task(_task: u32) {}
+    fn on_task(task: u32) {
+        let mut guard = RUNTIME.lock();
+        let Some(rt) = guard.as_mut() else {
+            return;
+        };
+        let Some((player_id, world_id)) = rt.pending_gamemode_checks.remove(&task) else {
+            return;
+        };
+        if rt.player_worlds.get(&player_id).map(String::as_str) == Some(world_id.as_str()) {
+            enforce_gamemode(rt, &player_id, &world_id);
+        }
+    }
 }
 
 fn handle_world_command(sender: &CommandSender, args: &[String]) {
