@@ -1,52 +1,31 @@
-# beichen-worlds
+# Beichen Worlds
 
-Independent Rust/WASM multi-world and portal management plugin for BeichenMC with Multiverse-compatible `/mv` (`/worlds`) and `/mvp` commands.
+Native Blood multi-world and portal management plugin for BeichenMC with generators, gamerules, and cuboid portals.
 
-Target runtime: **BeichenMC `v0.3.0-mc26.4`** (`beichenmc:plugin@0.14.0` WIT / `wasm32-wasip2`).
+**v1.0.0-alpha.1 · BeichenMC v1.0.0-alpha.1 · Linux x86_64 · MIT**
 
-## Features
+Creates, imports, unloads, and configures multiple worlds (`normal`, `nether`, `end`, `void`) with gamerules, spawn points, world modifiers, and cuboid portals with wand selection.
 
-- **Runtime multi-world lifecycle**: list, inspect, create (normal/nether/end/void), import from ZIP bundles, and unload custom levels via `beichenmc:plugin@0.14.0` `world` APIs.
-- **Per-world settings**: difficulty, enforced gamemode on world change (with `worlds.gamemode.bypass`), PvP, animal/monster spawn toggles, weather, time, spawn location, gamerules, respawn-world, and display aliases.
-- **Chunk-indexed cuboid portals (`/mvp` / `/mv portal`)**: world-spawn or exact coordinate destinations, permission gates, per-player cooldowns, and O(portals-in-chunk) checks.
-- **Zero idle overhead**: dynamically mutes `PlayerMove` when 0 portals exist, `EntityDamage` when all worlds allow PvP, and `CreatureSpawn` when no world filters animals/monsters.
-- **YAML persistence**: `worlds.yml` and `portals.yml` stored in plugin data directory.
+Commands: `/mv` (`/worlds`) with `list`, `info`, `create`, `import`, `unload`, `tp`, `setspawn`, `spawn`, `modify`, `gamerule`, `portal`, `reload`, and `/mvp <wand|pos1|pos2|create|remove|list|info|modify>`.
 
-## Commands & Permissions
+Native package: `xb_worlds` (live-reloadable, `caps: []`).
 
-| Command | Permission | Description |
-|---|---|---|
-| `/mv list` | `multiverse.core.list.worlds` | List loaded worlds |
-| `/mv info [world]` | `multiverse.core.info` | Inspect world config |
-| `/mv tp <world> [player]` | `multiverse.teleport.self.*` / `.other.*` | Teleport across worlds |
-| `/mv create <name> [env] [void]` | `multiverse.core.create` | Create a runtime world |
-| `/mv import <name> [env] [bundle]` | `multiverse.core.import` | Import a world or ZIP bundle |
-| `/mv unload <world>` | `multiverse.core.unload` | Unload a custom world |
-| `/mv setspawn` / `/mv spawn [world]` | `multiverse.core.spawn.set` / `.self` | Manage world spawns |
-| `/mv modify <prop> <val> [world]` | `multiverse.core.modify` | Modify world properties |
-| `/mv gamerule <rule> [val] [world]` | `multiverse.core.gamerule` | Get or set gamerules |
-| `/mvp <wand\|pos1\|pos2\|create\|remove\|list\|info\|modify>` | `multiverse.portal.*` | Manage portals |
-| `/mv reload` | `multiverse.core.reload` | Reload YAML configs |
+## Install
 
-## Build & Test
+Download `xb_worlds.so` and `SHA256SUMS` from the [alpha release](https://github.com/beichenmc/beichen-worlds/releases/tag/v1.0.0-alpha.1). Run `sha256sum -c SHA256SUMS` in the download directory. With the server stopped, copy the verified libraries into `plugins/` and start BeichenMC with `--plugin-dir ./plugins`. Replace files with the same names rather than loading duplicate copies.
 
-```bash
-rustup target add wasm32-wasip2
-cargo build --release -p worlds --target wasm32-wasip2
+Native plugins run in the server process. Only load trusted code. Back up your data and test in a separate server directory before migrating; this alpha does not guarantee feature or data compatibility with [Rust/WASM v0.5](https://github.com/beichenmc/beichen-worlds/tree/rust-v0.5).
+
+## Build and test
+
+Install [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), Clang 16+ and GNU binutils. From the repository root:
+
+```sh
+./build.sh
 ```
 
-Output component: `target/wasm32-wasip2/release/worlds.wasm` (deploy alongside `worlds/plugin.toml` renamed to `worlds.toml`).
-
-### Host unit tests (`worlds-core`)
-
-```bash
-cargo test --target x86_64-pc-windows-gnu -p worlds-core
-```
+This checks and tests the workspace, then writes the native libraries and checksums to `dist/`. The [BeichenMC SDK snapshot](https://github.com/beichenmc/beichenmc/tree/e2c9d90a37ef1d018fd225722fb59e318aa90fee/pkg/xb_api) is included in `vendor/` with `xb_math`. No engine checkout or Rust toolchain is required.
 
 ## Interoperability Notice
 
-This is an independent Rust implementation built for BeichenMC. No upstream source code is copied or bundled. Not affiliated with or endorsed by Multiverse or its authors.
-
-## License
-
-MIT License (see `LICENSE`).
+This is an independent Blood implementation for BeichenMC. No third-party plugin source is bundled. Command and protocol names identify compatibility only; no affiliation or endorsement is implied.
